@@ -1,0 +1,8 @@
+backend/app.jar
+backend/target/
+artifacts/
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+infra/.env
+*.key

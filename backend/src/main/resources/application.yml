@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: localelens-backend
+  datasource:
+    url: jdbc:mysql://localhost:3307/localelens?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+    username: localelens
+    password: localelens_dev
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  mongodb:
+    uri: mongodb://localelens:localelens_dev@127.0.0.1:27018/localelens?authSource=admin
+
+localelens:
+  artifacts-dir: ../artifacts
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always

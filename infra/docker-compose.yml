@@ -1,0 +1,42 @@
+services:
+  mysql:
+    image: mysql:9.7
+    container_name: localelens-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: localelens
+      MYSQL_USER: localelens
+      MYSQL_PASSWORD: localelens_dev
+      MYSQL_ROOT_PASSWORD: root_dev_password
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "localelens", "-plocalelens_dev"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  mongodb:
+    image: mongo:8.0
+    container_name: localelens-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: localelens
+      MONGO_INITDB_ROOT_PASSWORD: localelens_dev
+      MONGO_INITDB_DATABASE: localelens
+    ports:
+      - "27018:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "-u", "localelens", "-p", "localelens_dev", "--authenticationDatabase", "admin", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql_data:
+  mongo_data:

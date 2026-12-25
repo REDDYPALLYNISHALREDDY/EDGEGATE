@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocaleLens Test Site</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: "Noto Sans", "Nirmala UI", "Noto Sans Telugu", "Noto Sans Devanagari", "Noto Sans Tamil", sans-serif;
+      background: #f5f7fa;
+      color: #1f2937;
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      max-width: 680px;
+    }
+    #promo-banner {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1e3a8a;
+      padding: 8px 12px;
+      border-radius: 6px;
+      white-space: nowrap;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      padding: 16px;
+      max-width: 420px;
+    }
+    #card-title {
+      width: 165px;
+      height: 28px;
+      line-height: 28px;
+      margin: 0 0 12px 0;
+      font-size: 16px;
+      font-weight: 700;
+      overflow: hidden;
+      white-space: nowrap;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .status-row {
+      position: relative;
+      height: 36px;
+      margin-bottom: 14px;
+    }
+    #status-label {
+      display: inline-block;
+      white-space: nowrap;
+      line-height: 32px;
+      font-size: 14px;
+      color: #065f46;
+      background: #d1fae5;
+      padding: 0 8px;
+      border-radius: 4px;
+    }
+    #help-btn {
+      position: absolute;
+      left: 120px;
+      top: 2px;
+      padding: 6px 12px;
+      background: #e5e7eb;
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    input {
+      width: 100%;
+      padding: 8px;
+      margin-top: 4px;
+      border: 1px solid #9ca3af;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    #submit-btn {
+      margin-top: 14px;
+      width: 100px;
+      padding: 8px 10px;
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    #validation-error {
+      display: none;
+      margin-top: 10px;
+      color: #b91c1c;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    #fee-display {
+      margin-top: 14px;
+      font-size: 13px;
+      color: #374151;
+    }
+    #untranslated-note {
+      margin-top: 10px;
+      font-size: 13px;
+      color: #4b5563;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1 id="page-title" style="margin:0; font-size:20px;">Citizen Services Portal</h1>
+    <select id="lang-select" aria-label="Language selector">
+      <option value="en">English</option>
+      <option value="te">తెలుగు</option>
+      <option value="hi">हिन्दी</option>
+      <option value="ta">தமிழ்</option>
+    </select>
+  </div>
+
+  <div id="promo-banner">Apply online for welfare schemes.</div>
+
+  <div class="card">
+    <h2 id="card-title">Application Form</h2>
+
+    <div class="status-row">
+      <span id="status-label">Status: Ready</span>
+      <button id="help-btn" type="button">Help</button>
+    </div>
+
+    <form id="citizen-form" novalidate>
+      <label id="name-label" for="full-name">Full Name</label>
+      <input id="full-name" name="fullName" type="text" required />
+
+      <label id="email-label" for="email">Email Address</label>
+      <input id="email" name="email" type="email" required />
+
+      <button id="submit-btn" type="submit">Submit</button>
+      <div id="validation-error" role="alert">Please fill in all required fields before continuing.</div>
+    </form>
+
+    <div id="fee-display">Fee: $1250.50 | Due: 12/31/2026</div>
+
+    <p id="untranslated-note">
+      Need assistance with your application? Please contact our regional support office during business hours.
+    </p>
+  </div>
+
+  <script>
+    const translations = {
+      en: {
+        pageTitle: "Citizen Services Portal",
+        banner: "Apply online for welfare schemes.",
+        cardTitle: "Application Form",
+        statusLabel: "Status: Ready",
+        helpBtn: "Help",
+        nameLabel: "Full Name",
+        emailLabel: "Email Address",
+        submitBtn: "Submit"
+      },
+      te: {
+        pageTitle: "పౌర సేవల పోర్టల్",
+        banner: "ప్రజా సంక్షేమ పథకాల కోసం ఆన్‌లైన్‌లో దరఖాస్తు చేసి, మీ అభ్యర్థన స్థితిని వెంటనే తెలుసుకోండి.",
+        cardTitle: "దరఖాస్తు నమోదు వివరాలు",
+        statusLabel: "స్థితి: ధృవీకరణ పెండింగ్‌లో ఉంది",
+        helpBtn: "సహాయం",
+        nameLabel: "పూర్తి పేరు",
+        emailLabel: "ఈమెయిల్ చిరునామా",
+        submitBtn: "దరఖాస్తును సమర్పించండి"
+      },
+      hi: {
+        pageTitle: "नागरिक सेवा पोर्टल",
+        banner: "सार्वजनिक कल्याण योजनाओं के लिए ऑनलाइन आवेदन करें और अपने अनुरोध की स्थिति तुरंत जानें।",
+        cardTitle: "आवेदन पंजीकरण विवरण",
+        statusLabel: "स्थिति: सत्यापन लंबित है",
+        helpBtn: "सहायता",
+        nameLabel: "पूरा नाम",
+        emailLabel: "ईमेल पता",
+        submitBtn: "आवेदन पत्र जमा करें"
+      },
+      ta: {
+        pageTitle: "குடிமக்கள் சேவை தளம்",
+        banner: "பொது நலத் திட்டங்களுக்கு ஆன்லைனில் விண்ணப்பித்து, உங்கள் கோரிக்கையின் நிலையை உடனடியாக அறிந்துகொள்ளுங்கள்.",
+        cardTitle: "விண்ணப்பப் பதிவு விவரங்கள்",
+        statusLabel: "நிலை: சரிபார்ப்பு நிலுவையில் உள்ளது",
+        helpBtn: "உதவி",
+        nameLabel: "முழுப் பெயர்",
+        emailLabel: "மின்னஞ்சல் முகவரி",
+        submitBtn: "விண்ணப்பத்தைச் சமர்ப்பிக்கவும்"
+      }
+    };
+
+    function applyLanguage(lang) {
+      const code = translations[lang] ? lang : "en";
+      const t = translations[code];
+      document.documentElement.lang = code;
+      document.getElementById("lang-select").value = code;
+      document.getElementById("page-title").textContent = t.pageTitle;
+      document.getElementById("promo-banner").textContent = t.banner;
+      document.getElementById("card-title").textContent = t.cardTitle;
+      document.getElementById("status-label").textContent = t.statusLabel;
+      document.getElementById("help-btn").textContent = t.helpBtn;
+      document.getElementById("name-label").textContent = t.nameLabel;
+      document.getElementById("email-label").textContent = t.emailLabel;
+      document.getElementById("submit-btn").textContent = t.submitBtn;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    applyLanguage(params.get("lang") || "en");
+
+    document.getElementById("lang-select").addEventListener("change", (e) => {
+      const lang = e.target.value;
+      applyLanguage(lang);
+      const url = new URL(window.location.href);
+      url.searchParams.set("lang", lang);
+      window.history.replaceState({}, "", url);
+    });
+
+    document.getElementById("citizen-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("full-name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const err = document.getElementById("validation-error");
+      err.style.display = (!name || !email) ? "block" : "none";
+    });
+  </script>
+</body>
+</html>

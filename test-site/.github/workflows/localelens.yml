@@ -1,0 +1,44 @@
+name: LocaleLens Quality Gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  localization-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger LocaleLens Scan
+        env:
+          LOCALELENS_URL: ${{ vars.LOCALELENS_URL }}
+          LOCALELENS_PROJECT_ID: ${{ vars.LOCALELENS_PROJECT_ID }}
+          LOCALELENS_MAX_CRITICAL: ${{ vars.LOCALELENS_MAX_CRITICAL }}
+        run: |
+          if [ -z "$LOCALELENS_URL" ]; then
+            echo "Set repository variable LOCALELENS_URL to a reachable LocaleLens backend URL."
+            exit 1
+          fi
+          PROJECT_ID="${LOCALELENS_PROJECT_ID:-1}"
+          MAX_CRITICAL="${LOCALELENS_MAX_CRITICAL:-0}"
+
+          RUN_ID=$(curl -sf -X POST "$LOCALELENS_URL/api/v1/runs" \
+            -H "Content-Type: application/json" \
+            -d "{\"projectId\": ${PROJECT_ID}, \"languages\": [\"en\",\"te\",\"hi\",\"ta\"], \"pseudoLocale\": true}" \
+            | jq -r ".id")
+
+          for i in $(seq 1 30); do
+            STATUS=$(curl -sf "$LOCALELENS_URL/api/v1/runs/$RUN_ID" | jq -r ".status")
+            if [ "$STATUS" = "COMPLETED" ] || [ "$STATUS" = "FAILED" ]; then break; fi
+            sleep 5
+          done
+
+          if [ "$STATUS" != "COMPLETED" ]; then
+            echo "Scan $RUN_ID did not complete cleanly (status=$STATUS)."
+            exit 1
+          fi
+
+          GATE=$(curl -sf "$LOCALELENS_URL/api/v1/ci/runs/$RUN_ID/gate?maxCritical=${MAX_CRITICAL}")
+          echo "$GATE"
+          PASSED=$(echo "$GATE" | jq -r ".passed")
+          if [ "$PASSED" != "true" ]; then exit 1; fi

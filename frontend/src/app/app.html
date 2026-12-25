@@ -1,0 +1,895 @@
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">LL</div>
+      <div>
+        <h1>LocaleLens</h1>
+        <p>Multilingual Software Quality Testing Engine</p>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      @if (projects().length > 0) {
+        <select
+          class="select-inline"
+          aria-label="Active project"
+          [ngModel]="selectedProjectId()"
+          (ngModelChange)="selectProject(+$event)"
+        >
+          @for (project of projects(); track project.id) {
+            <option [ngValue]="project.id">{{ project.name }} (#{{ project.id }})</option>
+          }
+        </select>
+      }
+
+      @if (refreshing() && !health()) {
+        <span class="health-pill health-loading">Checking API...</span>
+      } @else if (health(); as h) {
+        <span
+          class="health-pill"
+          [class.health-up]="h.status === 'UP'"
+          [class.health-down]="h.status !== 'UP'"
+          [class.health-refreshing]="refreshing()"
+        >
+          API {{ h.status }} · MySQL {{ h.mysql }} · Mongo {{ h.mongodb }}
+        </span>
+      } @else {
+        <span class="health-pill health-down">API Unreachable</span>
+      }
+
+      <div class="theme-switch" role="group" aria-label="Color theme">
+        <button
+          type="button"
+          class="theme-btn"
+          [class.active]="themeMode() === 'light'"
+          [attr.aria-pressed]="themeMode() === 'light'"
+          (click)="setTheme('light')"
+          title="Light mode"
+          aria-label="Light mode"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="icon-sm"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <span>Light</span>
+        </button>
+        <button
+          type="button"
+          class="theme-btn"
+          [class.active]="themeMode() === 'dark'"
+          [attr.aria-pressed]="themeMode() === 'dark'"
+          (click)="setTheme('dark')"
+          title="Dark mode"
+          aria-label="Dark mode"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="icon-sm"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <span>Dark</span>
+        </button>
+        <button
+          type="button"
+          class="theme-btn"
+          [class.active]="themeMode() === 'system'"
+          [attr.aria-pressed]="themeMode() === 'system'"
+          (click)="setTheme('system')"
+          title="System theme"
+          aria-label="System theme"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="icon-sm"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect width="20" height="14" x="2" y="3" rx="2"></rect>
+            <path d="M8 21h8M12 17v4"></path>
+          </svg>
+          <span>System</span>
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="btn btn-secondary btn-icon"
+        [disabled]="refreshing()"
+        [attr.aria-busy]="refreshing()"
+        (click)="refreshHealth()"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          class="icon-sm"
+          [class.spin]="refreshing()"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 12a9 9 0 1 1-2.64-6.36"></path>
+          <path d="M21 3v6h-6"></path>
+        </svg>
+        <span>{{ refreshing() ? 'Refreshing...' : 'Refresh' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Primary views">
+    <button
+      type="button"
+      class="tab"
+      [class.active]="activeTab() === 'dashboard'"
+      (click)="activeTab.set('dashboard')"
+    >
+      Dashboard &amp; Runs
+    </button>
+    <button
+      type="button"
+      class="tab"
+      [class.active]="activeTab() === 'connect'"
+      (click)="activeTab.set('connect')"
+    >
+      Connect &amp; Scan
+    </button>
+    <button
+      type="button"
+      class="tab"
+      [class.active]="activeTab() === 'issues'"
+      (click)="activeTab.set('issues')"
+    >
+      Issues &amp; Compare
+      @if (report(); as rep) {
+        <span class="tab-count">{{ rep.totalIssues }}</span>
+      }
+    </button>
+    <button
+      type="button"
+      class="tab"
+      [class.active]="activeTab() === 'tools'"
+      (click)="activeTab.set('tools')"
+    >
+      DOM Diff &amp; Tools
+    </button>
+  </nav>
+
+  @if (errorMessage()) {
+    <div class="banner banner-error" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" class="banner-close" aria-label="Dismiss error" (click)="clearMessages()">×</button>
+    </div>
+  }
+  @if (noticeMessage()) {
+    <div class="banner banner-info" role="status">
+      <span>{{ noticeMessage() }}</span>
+      <button type="button" class="banner-close" aria-label="Dismiss notification" (click)="clearMessages()">×</button>
+    </div>
+  }
+
+  @if (activeTab() === 'dashboard') {
+    <section class="kpi-grid">
+      <div class="card kpi-card gauge-card">
+        <svg viewBox="0 0 128 128" class="gauge-svg" aria-label="Pass rate gauge">
+          <circle cx="64" cy="64" r="52" class="gauge-track"></circle>
+          <circle
+            cx="64"
+            cy="64"
+            r="52"
+            class="gauge-fill"
+            [attr.stroke-dasharray]="326.73"
+            [attr.stroke-dashoffset]="gaugeDashOffset()"
+          ></circle>
+        </svg>
+        <div class="gauge-text">
+          <span class="kpi-label">Pass Rate</span>
+          <strong class="kpi-value">{{ currentPassRate() | number: '1.0-1' }}%</strong>
+        </div>
+      </div>
+
+      <div class="card kpi-card">
+        <span class="kpi-label">Selected Run</span>
+        <strong class="kpi-value">
+          @if (selectedRun(); as r) {
+            #{{ r.id }}
+          } @else {
+            —
+          }
+        </strong>
+        <span class="kpi-sub">
+          @if (selectedRun(); as r) {
+            <span class="badge" [attr.data-status]="r.status">{{ r.status }}</span>
+          } @else {
+            No scans yet
+          }
+        </span>
+      </div>
+
+      <div class="card kpi-card">
+        <span class="kpi-label">Total Issues</span>
+        <strong class="kpi-value">{{ report()?.totalIssues ?? 0 }}</strong>
+        <span class="kpi-sub">
+          Critical: {{ ciGate()?.criticalIssues ?? 0 }}
+        </span>
+      </div>
+
+      <div class="card kpi-card">
+        <span class="kpi-label">Languages Tested</span>
+        <strong class="kpi-value">{{ selectedRun()?.selectedLanguages?.length ?? 0 }}</strong>
+        <span class="kpi-sub">
+          @if (selectedRun(); as r) {
+            {{ r.selectedLanguages.join(', ') }}@if (r.pseudoLocale) {<ng-container>{{ r.selectedLanguages.length > 0 ? ' + ' : '' }}pseudo</ng-container>}
+          } @else {
+            —
+          }
+        </span>
+      </div>
+    </section>
+
+    <section class="grid-3">
+      <div class="card">
+        <h3>Issues by Severity</h3>
+        @if (severityBars().length === 0) {
+          <p class="empty-copy">No severity data yet.</p>
+        } @else {
+          @for (item of severityBars(); track item.label) {
+            <div class="bar-row">
+              <span class="bar-label" [title]="item.label">{{ item.label }}</span>
+              <div class="bar-track">
+                <div class="bar-fill" [style.width.%]="item.pct"></div>
+              </div>
+              <span class="bar-count">{{ item.count }}</span>
+            </div>
+          }
+        }
+      </div>
+
+      <div class="card">
+        <h3>Issues by Language</h3>
+        @if (languageBars().length === 0) {
+          <p class="empty-copy">No language data yet.</p>
+        } @else {
+          @for (item of languageBars(); track item.label) {
+            <div class="bar-row">
+              <span class="bar-label" [title]="item.label">{{ item.label }}</span>
+              <div class="bar-track">
+                <div class="bar-fill" [style.width.%]="item.pct"></div>
+              </div>
+              <span class="bar-count">{{ item.count }}</span>
+            </div>
+          }
+        }
+      </div>
+
+      <div class="card">
+        <h3>Issues by Type</h3>
+        @if (typeBars().length === 0) {
+          <p class="empty-copy">No issue categories yet.</p>
+        } @else {
+          @for (item of typeBars(); track item.label) {
+            <div class="bar-row">
+              <span class="bar-label type-label" [title]="item.label">{{ item.label }}</span>
+              <div class="bar-track">
+                <div class="bar-fill" [style.width.%]="item.pct"></div>
+              </div>
+              <span class="bar-count">{{ item.count }}</span>
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h3>Recent Test Runs</h3>
+          <button type="button" class="btn btn-primary" (click)="activeTab.set('connect')">
+            New Scan
+          </button>
+        </div>
+
+        @if (runs().length === 0) {
+          <p class="empty-copy">
+            No runs yet. Open <strong>Connect &amp; Scan</strong> to create a project and launch your first scan.
+          </p>
+        } @else {
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Run</th>
+                  <th>Status</th>
+                  <th>Languages</th>
+                  <th>Pass Rate</th>
+                  <th>Started</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (run of runs(); track run.id) {
+                  <tr
+                    class="clickable-row"
+                    [class.selected-row]="selectedRun()?.id === run.id"
+                    (click)="openRun(run.id)"
+                  >
+                    <td>#{{ run.id }}</td>
+                    <td><span class="badge" [attr.data-status]="run.status">{{ run.status }}</span></td>
+                    <td>{{ run.selectedLanguages.join(', ') }}@if (run.pseudoLocale) {<ng-container>{{ run.selectedLanguages.length > 0 ? ', ' : '' }}pseudo</ng-container>}</td>
+                    <td>{{ run.passRate !== null ? (run.passRate | number: '1.0-1') + '%' : '—' }}</td>
+                    <td>{{ run.startedAt | date: 'short' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>CI Quality Gate &amp; Report Export</h3>
+          <button
+            type="button"
+            class="btn btn-secondary"
+            [disabled]="!report()"
+            (click)="downloadReportJson()"
+          >
+            Download JSON
+          </button>
+        </div>
+
+        <div class="inline-field">
+          <label for="max-critical">Max critical issues allowed</label>
+          <input
+            id="max-critical"
+            type="number"
+            min="0"
+            class="input input-sm"
+            [ngModel]="maxCritical()"
+            (ngModelChange)="onMaxCriticalChange($event)"
+          />
+        </div>
+
+        @if (ciGate(); as gate) {
+          <div class="gate-box" [class.gate-pass]="gate.passed" [class.gate-fail]="!gate.passed">
+            <strong>{{ gate.passed ? 'GATE PASSED' : 'GATE FAILED' }}</strong>
+            <p>{{ gate.reason }}</p>
+          </div>
+        } @else {
+          <p class="empty-copy">Select a completed run to evaluate the CI release gate.</p>
+        }
+
+        <div class="yaml-header">
+          <span class="kpi-label">GitHub Actions Workflow Snippet</span>
+          <button type="button" class="btn btn-secondary btn-xs" (click)="copyWorkflowYaml()">
+            {{ copiedYaml() ? 'Copied' : 'Copy YAML' }}
+          </button>
+        </div>
+        <pre class="code-box">{{ ciWorkflowYaml() }}</pre>
+      </div>
+    </section>
+  }
+
+  @if (activeTab() === 'connect') {
+    <section class="grid-2">
+      <div class="card">
+        <div class="card-header">
+          <h3>1. Create Project</h3>
+          @if (selectedProject()) {
+            <button type="button" class="btn btn-danger-outline btn-xs" (click)="deleteSelectedProject()">
+              Delete Selected
+            </button>
+          }
+        </div>
+
+        <form (ngSubmit)="createProject()" class="form-stack">
+          <label>
+            Project Name
+            <input
+              type="text"
+              class="input"
+              name="projectName"
+              [ngModel]="newProjectName()"
+              (ngModelChange)="newProjectName.set($event)"
+            />
+          </label>
+          <label>
+            Base URL (http, https, or file://)
+            <input
+              type="text"
+              class="input"
+              name="projectUrl"
+              [ngModel]="newProjectUrl()"
+              (ngModelChange)="newProjectUrl.set($event)"
+            />
+          </label>
+          <button type="submit" class="btn btn-primary" [disabled]="busy()">Create Project</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3>2. Launch Multilingual Scan</h3>
+        @if (selectedProject(); as proj) {
+          <p class="muted">Active project: <strong>{{ proj.name }}</strong> ({{ proj.baseUrl }})</p>
+        } @else {
+          <p class="empty-copy">Create a project on the left to enable scanning.</p>
+        }
+
+        <div class="checkbox-grid">
+          @for (lang of availableLanguages; track lang.code) {
+            <label class="checkbox-item">
+              <input
+                type="checkbox"
+                [checked]="isLanguageChecked(lang.code)"
+                (change)="toggleLanguage(lang.code)"
+              />
+              <span>{{ lang.label }}</span>
+            </label>
+          }
+          <label class="checkbox-item pseudo-item">
+            <input
+              type="checkbox"
+              [ngModel]="scanPseudo()"
+              (ngModelChange)="scanPseudo.set($event)"
+            />
+            <span>Run Pseudo-Locale Stress Pass (expanded + accented + bracketed)</span>
+          </label>
+        </div>
+
+        <div class="form-stack">
+          <p class="muted">
+            <strong>Optional SPA Language &amp; Login</strong> (credentials are used in memory only and not saved to MySQL)
+          </p>
+          <label>
+            Language localStorage Key
+            <input
+              type="text"
+              class="input"
+              [ngModel]="languageStorageKey()"
+              (ngModelChange)="languageStorageKey.set($event)"
+            />
+          </label>
+          <div class="form-row">
+            <label>
+              Login Email (optional)
+              <input
+                type="email"
+                class="input"
+                [ngModel]="loginEmail()"
+                (ngModelChange)="loginEmail.set($event)"
+                autocomplete="off"
+              />
+            </label>
+            <label>
+              Login Password (optional)
+              <input
+                type="password"
+                class="input"
+                [ngModel]="loginPassword()"
+                (ngModelChange)="loginPassword.set($event)"
+                autocomplete="new-password"
+              />
+            </label>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="btn btn-primary btn-wide"
+          [disabled]="busy() || !selectedProject()"
+          (click)="startScan()"
+        >
+          {{ busy() ? 'Starting...' : 'Run Scan Now' }}
+        </button>
+      </div>
+    </section>
+
+    <section class="grid-2">
+      <div class="card">
+        <h3>3. Optional Page Routes &amp; Viewports</h3>
+        <p class="muted">
+          If empty, LocaleLens scans the base URL at desktop (1280×720) and mobile (375×812).
+        </p>
+
+        <form (ngSubmit)="addPageTarget()" class="form-stack">
+          <div class="form-row">
+            <label>
+              Route Path
+              <input
+                type="text"
+                class="input"
+                name="routePath"
+                [ngModel]="newRoutePath()"
+                (ngModelChange)="newRoutePath.set($event)"
+              />
+            </label>
+            <label>
+              Width
+              <input
+                type="number"
+                class="input input-num"
+                name="vpW"
+                [ngModel]="newViewportWidth()"
+                (ngModelChange)="onViewportWidthChange($event)"
+              />
+            </label>
+            <label>
+              Height
+              <input
+                type="number"
+                class="input input-num"
+                name="vpH"
+                [ngModel]="newViewportHeight()"
+                (ngModelChange)="onViewportHeightChange($event)"
+              />
+            </label>
+            <button type="submit" class="btn btn-secondary">Add</button>
+          </div>
+        </form>
+
+        @if (pages().length > 0) {
+          <div class="chip-list">
+            @for (page of pages(); track page.id) {
+              <span class="chip">{{ page.routePath }} · {{ page.viewportWidth }}×{{ page.viewportHeight }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="card">
+        <h3>4. Glossary Terminology Rules</h3>
+        <p class="muted">Flag inconsistent or untranslated product terms in target languages.</p>
+
+        <form (ngSubmit)="addGlossaryRule()" class="form-stack">
+          <div class="form-row">
+            <label>
+              Lang
+              <select
+                class="input input-num"
+                name="glossaryLang"
+                [ngModel]="newGlossaryLang()"
+                (ngModelChange)="newGlossaryLang.set($event)"
+              >
+                <option value="te">te</option>
+                <option value="hi">hi</option>
+                <option value="ta">ta</option>
+              </select>
+            </label>
+            <label>
+              Source Term (English)
+              <input
+                type="text"
+                class="input"
+                name="glossarySource"
+                [ngModel]="newGlossarySource()"
+                (ngModelChange)="newGlossarySource.set($event)"
+              />
+            </label>
+            <label>
+              Expected Translation
+              <input
+                type="text"
+                class="input"
+                name="glossaryExpected"
+                [ngModel]="newGlossaryExpected()"
+                (ngModelChange)="newGlossaryExpected.set($event)"
+              />
+            </label>
+            <button type="submit" class="btn btn-secondary">Add</button>
+          </div>
+        </form>
+
+        @if (glossaryTerms().length > 0) {
+          <div class="table-wrap compact-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Lang</th>
+                  <th>Source Term</th>
+                  <th>Expected Translation</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (term of glossaryTerms(); track term.id) {
+                  <tr>
+                    <td>{{ term.languageCode }}</td>
+                    <td>{{ term.sourceTerm }}</td>
+                    <td>{{ term.expectedTranslation }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (activeTab() === 'issues') {
+    <section class="card">
+      <div class="filter-bar">
+        <select
+          class="input input-auto"
+          aria-label="Filter by language"
+          [ngModel]="filterLanguage()"
+          (ngModelChange)="filterLanguage.set($event)"
+        >
+          <option value="ALL">All Languages</option>
+          <option value="en">en</option>
+          <option value="te">te</option>
+          <option value="hi">hi</option>
+          <option value="ta">ta</option>
+          <option value="pseudo">pseudo</option>
+        </select>
+
+        <select
+          class="input input-auto"
+          aria-label="Filter by severity"
+          [ngModel]="filterSeverity()"
+          (ngModelChange)="filterSeverity.set($event)"
+        >
+          <option value="ALL">All Severities</option>
+          <option value="CRITICAL">CRITICAL</option>
+          <option value="HIGH">HIGH</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="LOW">LOW</option>
+        </select>
+
+        <select
+          class="input input-auto"
+          aria-label="Filter by issue type"
+          [ngModel]="filterType()"
+          (ngModelChange)="filterType.set($event)"
+        >
+          <option value="ALL">All Types</option>
+          @for (type of availableIssueTypes(); track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+
+        <input
+          type="text"
+          class="input"
+          aria-label="Search selector, text, or details"
+          [ngModel]="filterSearch()"
+          (ngModelChange)="filterSearch.set($event)"
+        />
+
+        <button type="button" class="btn btn-secondary" (click)="resetFilters()">Reset</button>
+      </div>
+
+      @if (filteredIssues().length === 0) {
+        <p class="empty-copy">No issues match the current filters.</p>
+      } @else {
+        <div class="table-wrap issues-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Type</th>
+                <th>Lang</th>
+                <th>Viewport</th>
+                <th>Selector</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (issue of filteredIssues(); track issue.id) {
+                <tr
+                  class="clickable-row"
+                  [class.selected-row]="selectedIssue()?.id === issue.id"
+                  (click)="inspectIssue(issue)"
+                >
+                  <td><span class="badge" [attr.data-severity]="issue.severity">{{ issue.severity }}</span></td>
+                  <td class="mono">{{ issue.issueType }}</td>
+                  <td>{{ issue.languageCode }}</td>
+                  <td>{{ issue.viewportLabel }}</td>
+                  <td class="mono">{{ issue.elementSelector }}</td>
+                  <td>{{ issue.details }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </section>
+
+    @if (selectedIssue(); as issue) {
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h3>Side-by-Side Evidence — {{ issue.elementSelector }} ({{ issue.languageCode }} · {{ issue.viewportLabel }})</h3>
+            <p class="muted">{{ issue.issueType }}: {{ issue.details }}</p>
+          </div>
+          <span class="badge" [attr.data-severity]="issue.severity">{{ issue.severity }}</span>
+        </div>
+
+        <div class="compare-grid">
+          <div class="shot-panel">
+            <div class="shot-title">Baseline (en · {{ issue.viewportLabel }})</div>
+            @if (baselineScreenshot(); as baseShot) {
+              <img
+                [src]="screenshotSrc(baseShot.id)"
+                alt="English baseline screenshot"
+                class="shot-img"
+              />
+            } @else {
+              <p class="empty-copy">No English baseline screenshot captured for this viewport.</p>
+            }
+          </div>
+
+          <div class="shot-panel">
+            <div class="shot-title">Target ({{ issue.languageCode }} · {{ issue.viewportLabel }})</div>
+            @if (issue.screenshotId) {
+              <img
+                [src]="screenshotSrc(issue.screenshotId)"
+                alt="Highlighted target screenshot"
+                class="shot-img"
+              />
+            } @else {
+              <p class="empty-copy">No screenshot saved for this issue.</p>
+            }
+          </div>
+        </div>
+
+        <div class="trace-box">
+          <h4>Reproduction Steps</h4>
+          @if (traceLoading()) {
+            <p class="muted">Loading reproduction trace...</p>
+          } @else if (selectedTraces().length === 0) {
+            <p class="empty-copy">No trace steps recorded.</p>
+          } @else {
+            @for (trace of selectedTraces(); track trace.id) {
+              <ol class="step-list">
+                @for (step of trace.steps; track $index) {
+                  <li>{{ step }}</li>
+                }
+              </ol>
+              @if (trace.consoleErrors.length > 0) {
+                <div class="console-errors">
+                  <strong>Console Errors:</strong>
+                  <ul>
+                    @for (err of trace.consoleErrors; track $index) {
+                      <li class="mono">{{ err }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+            }
+          }
+        </div>
+      </section>
+    }
+  }
+
+  @if (activeTab() === 'tools') {
+    <section class="grid-2">
+      <div class="card">
+        <h3>Pseudo-Localization Tester</h3>
+        <p class="muted">Enter one UI string per line. Placeholders like <code ngNonBindable>{{name}}</code> stay untouched.</p>
+        <textarea
+          rows="4"
+          class="input textarea"
+          [ngModel]="pseudoInput()"
+          (ngModelChange)="pseudoInput.set($event)"
+        ></textarea>
+        <button type="button" class="btn btn-primary" (click)="runPseudoTool()">Generate Pseudo Strings</button>
+
+        @if (pseudoPairs().length > 0) {
+          <div class="table-wrap compact-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Original</th>
+                  <th>Pseudo-Localized</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (pair of pseudoPairs(); track $index) {
+                  <tr>
+                    <td>{{ pair.original }}</td>
+                    <td class="mono">{{ pair.pseudo }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      <div class="card">
+        <h3>Lingua Language Detector</h3>
+        <p class="muted">Offline check across English, Telugu, Hindi, and Tamil.</p>
+        <textarea
+          rows="4"
+          class="input textarea"
+          [ngModel]="detectInput()"
+          (ngModelChange)="detectInput.set($event)"
+        ></textarea>
+        <button type="button" class="btn btn-primary" (click)="runDetectTool()">Detect Language</button>
+
+        @if (detectResult(); as res) {
+          <div class="detect-summary">
+            Detected: <strong>{{ res.detectedLanguageName }} ({{ res.detectedLanguageCode }})</strong>
+            · Confidence: <strong>{{ res.confidence * 100 | number: '1.1-1' }}%</strong>
+          </div>
+          @for (s of detectScores(); track s.code) {
+            <div class="bar-row">
+              <span class="bar-label">{{ s.code }}</span>
+              <div class="bar-track">
+                <div class="bar-fill" [style.width.%]="s.pct"></div>
+              </div>
+              <span class="bar-count">{{ s.pct | number: '1.1-1' }}%</span>
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Cross-Language DOM Diff (Baseline: en)</h3>
+      @if (domDiffs().length === 0) {
+        <p class="empty-copy">
+          Run a scan that includes <strong>en</strong> plus at least one target language to view element width/height deltas.
+        </p>
+      } @else {
+        @for (diff of domDiffs(); track diff.pageUrl + '|' + diff.viewportLabel + '|' + diff.targetLanguage) {
+          <div class="diff-block">
+            <div class="diff-head">
+              <strong>{{ diff.baselineLanguage }} → {{ diff.targetLanguage }}</strong>
+              <span class="muted">{{ diff.viewportLabel }} · Shifted: {{ diff.shiftedElements }} · Missing: {{ diff.missingElements }}</span>
+            </div>
+            @if (diff.deltas.length === 0) {
+              <p class="muted">No significant size shifts (&gt;=20px width or &gt;=8px height).</p>
+            } @else {
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Selector</th>
+                      <th>Width Δ</th>
+                      <th>Height Δ</th>
+                      <th>Baseline Text</th>
+                      <th>Target Text</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (delta of diff.deltas; track $index) {
+                      <tr>
+                        <td class="mono">{{ delta.selector }}</td>
+                        <td>{{ delta.widthDelta }} px</td>
+                        <td>{{ delta.heightDelta }} px</td>
+                        <td>{{ delta.baselineText }}</td>
+                        <td>{{ delta.missingInTarget ? '(missing)' : delta.targetText }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </div>
+        }
+      }
+    </section>
+  }
+</div>
